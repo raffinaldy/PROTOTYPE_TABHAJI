@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { Prisma } from '@prisma/client';
+import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
 import { z } from 'zod';
 import {
     CreateNasabahSchema,
@@ -22,7 +22,7 @@ export const NasabahController = {
             const nasabah = await nasabahService.create(parsed.data);
             return res.status(201).json(nasabah);
         } catch (err) {
-            if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+            if (err instanceof PrismaClientKnownRequestError && err.code === "P2002") {
                 const field = (err.meta?.target as string[])?.[0] ?? "field";
                 return res.status(409).json({
                     error: "DUPLICATE_ENTRY",
@@ -84,7 +84,7 @@ export const NasabahController = {
             );
             return res.status(200).json(nasabah);
         } catch (err) {
-            if (err instanceof Prisma.PrismaClientKnownRequestError) {
+            if (err instanceof PrismaClientKnownRequestError) {
                 if (err.code === "P2025") {
                     return res.status(404).json({
                         error: "NOT_FOUND",
@@ -116,13 +116,13 @@ export const NasabahController = {
             await nasabahService.remove(paramsParsed.data.id);
             return res.status(204).send();
         } catch (err) {
-            if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2025") {
+            if (err instanceof PrismaClientKnownRequestError && err.code === "P2025") {
                 return res.status(404).json({
                     error: "NOT_FOUND",
                     message: `Nasabah dengan id ${paramsParsed.data.id} tidak ditemukan`,
                 });
             }
-            if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2003") {
+            if (err instanceof PrismaClientKnownRequestError && err.code === "P2003") {
                 return res.status(409).json({
                     error: "CONFLICT",
                     message: "Nasabah tidak dapat dihapus karena masih memiliki data tabungan terkait",

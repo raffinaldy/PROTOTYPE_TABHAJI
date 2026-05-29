@@ -8,16 +8,42 @@ datasource db {
 }
 
 model Nasabah {
-  id           String         @id @default(uuid())
-  nik          String         @unique @db.VarChar(16)
-  nama         String         @db.VarChar(100)
-  email        String         @unique @db.VarChar(150)
-  nomorHp      String         @map("nomor_hp") @db.VarChar(20)
-  tabungan     TabunganHaji[]
-  createdAt    DateTime       @default(now()) @map("created_at")
-  updatedAt    DateTime       @updatedAt @map("updated_at")
+  id              String           @id @default(uuid())
+  nik             String           @unique @db.VarChar(16)
+  nama            String           @db.VarChar(100)
+  email           String           @unique @db.VarChar(150)
+  nomorHp         String           @map("nomor_hp") @db.VarChar(20)
+  password        String?          @db.VarChar(255)
+  tabungan        TabunganHaji[]
+  tokenBlocklist  TokenBlocklist[]
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
 
   @@map("nasabah") //tabel yang akan ada di dbms
+}
+
+model TokenBlocklist {
+  id         String   @id @default(uuid())
+  jti        String   @unique @db.VarChar(64)
+  nasabahId  String?  @map("nasabah_id")
+  nasabah    Nasabah? @relation(fields: [nasabahId], references: [id], onDelete: SetNull)
+  expiresAt  DateTime @map("expires_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([expiresAt])
+  @@map("token_blocklist")
+}
+
+model IdempotencyKey {
+  id         String   @id @default(uuid())
+  key        String   @db.VarChar(100)
+  endpoint   String   @db.VarChar(200)
+  statusCode Int      @map("status_code")
+  response   Json
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@unique([key, endpoint])
+  @@map("idempotency_keys")
 }
 
 model TabunganHaji {
