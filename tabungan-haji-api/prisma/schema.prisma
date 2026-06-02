@@ -1,0 +1,77 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url= env("DATABASE_URL")
+  directUrl=env("DIRECT_URL")
+}
+
+model Nasabah {
+  id              String           @id @default(uuid())
+  nik             String           @unique @db.VarChar(16)
+  nama            String           @db.VarChar(100)
+  email           String           @unique @db.VarChar(150)
+  nomorHp         String           @map("nomor_hp") @db.VarChar(20)
+  password        String?          @db.VarChar(255)
+  tabungan        TabunganHaji[]
+  tokenBlocklist  TokenBlocklist[]
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+
+  @@map("nasabah") //tabel yang akan ada di dbms
+}
+
+model TokenBlocklist {
+  id         String   @id @default(uuid())
+  jti        String   @unique @db.VarChar(64)
+  nasabahId  String?  @map("nasabah_id")
+  nasabah    Nasabah? @relation(fields: [nasabahId], references: [id], onDelete: SetNull)
+  expiresAt  DateTime @map("expires_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([expiresAt])
+  @@map("token_blocklist")
+}
+
+model IdempotencyKey {
+  id         String   @id @default(uuid())
+  key        String   @db.VarChar(100)
+  endpoint   String   @db.VarChar(200)
+  statusCode Int      @map("status_code")
+  response   Json
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@unique([key, endpoint])
+  @@map("idempotency_keys")
+}
+
+model TabunganHaji {
+  id              String      @id @default(uuid())
+  nasabahId       String      @map("nasabah_id")
+  nasabah         Nasabah     @relation(fields: [nasabahId], references: [id])
+  nomorRekening   String      @unique @map("nomor_rekening") @db.VarChar(20)
+  saldo           BigInt      @default(0)
+  status          String      @default("AKTIF") @db.VarChar(20)
+  dibukaAt        DateTime    @default(now()) @map("dibuka_at")
+  transaksi       Transaksi[]
+
+  @@map("tabungan_haji")
+}
+
+model Transaksi {
+  id             String       @id @default(uuid())
+  tabunganId     String       @map("tabungan_id")
+  tabungan       TabunganHaji @relation(fields: [tabunganId], references: [id])
+  jenis          String       @db.VarChar(20)
+  nominal        BigInt
+  saldoSebelum   BigInt       @map("saldo_sebelum")
+  saldoSesudah   BigInt       @map("saldo_sesudah")
+  referensi      String       @unique @db.VarChar(50)
+  metode         String?      @db.VarChar(20)
+  waktu          DateTime     @default(now())
+
+  @@map("transaksi")
+}
